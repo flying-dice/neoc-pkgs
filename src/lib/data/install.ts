@@ -41,21 +41,26 @@ function versionAtLeast(version: string, since: string): boolean {
 	return !pre(version) // equal cores: a prerelease precedes its release
 }
 
-/** The command neoc resolves, verifies and installs in one step (story 040). */
+/**
+ * The command neoc resolves, verifies and installs in one step (story 040). The `--target`
+ * value is neoc's own target name; a target neoc install never offers (Intel Mac) has none.
+ */
 export function installOneLiner(pkg: PackageEntry, target: TargetId, version: string): string {
 	const t = TARGETS.find((entry) => entry.id === target) ?? TARGETS[0]!
-	return `neoc install ${OWNER}/${pkg.repo}@v${version} --target ${t.target}`
+	const flag = t.target === null ? '' : ` --target ${t.target}`
+	return `neoc install ${OWNER}/${pkg.repo}@v${version}${flag}`
 }
 
 /**
- * The command a reader pastes into a shell: the managed install when the version has one,
- * the manual fetch-and-untar otherwise.
+ * The command a reader pastes into a shell: the managed install when the neoc that runs it
+ * has `neoc install` (the module's own neoc build is the CLI it is tested against), the
+ * manual fetch-and-untar otherwise.
  */
 export function installCommand(pkg: PackageEntry, target: TargetId, version: string): string {
 	const t = TARGETS.find((entry) => entry.id === target) ?? TARGETS[0]!
 	const archive = assetName(pkg.library, version, t.triple)
 	const base = releaseBase(pkg.repo, version)
-	if (versionAtLeast(version, INSTALL_CMD_SINCE)) return installOneLiner(pkg, target, version)
+	if (versionAtLeast(pkg.neoc, INSTALL_CMD_SINCE)) return installOneLiner(pkg, target, version)
 	return [
 		'# fetch the archive for this target by hand:',
 		`v=${version} t=${t.triple} e=${t.ext}`,

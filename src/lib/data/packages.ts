@@ -66,8 +66,8 @@ export const CATEGORIES: Category[] = [
 	},
 ]
 
-/** Where a release archive can be built and run. Windows is not a target; Intel Macs are not a supported native target. */
-export type TargetId = 'linux-x64' | 'linux-arm64' | 'macos-arm64'
+/** Where a release archive can be built and run. Windows is not a target; Intel Macs are not a supported native target (neoc decision 039). */
+export type TargetId = 'linux-x64' | 'linux-arm64' | 'macos-arm64' | 'macos-x64'
 
 export interface Target {
 	id: TargetId
@@ -77,14 +77,16 @@ export interface Target {
 	/** Rust target triple, and the extension the archive holds */
 	triple: string
 	ext: string
-	/** The name `neoc install --target` accepts for this target. */
-	target: string
+	/** The name `neoc install --target` accepts for this target; `null` where neoc install never offers it. */
+	target: string | null
 }
 
 export const TARGETS: Target[] = [
 	{ id: 'linux-x64', label: 'Linux x86-64', os: 'linux', arch: 'x86_64', triple: 'x86_64-unknown-linux-gnu', ext: 'so', target: 'linux_x64' },
 	{ id: 'linux-arm64', label: 'Linux arm64', os: 'linux', arch: 'aarch64', triple: 'aarch64-unknown-linux-gnu', ext: 'so', target: 'linux_arm64' },
 	{ id: 'macos-arm64', label: 'macOS arm64', os: 'macos', arch: 'arm64', triple: 'aarch64-apple-darwin', ext: 'dylib', target: 'macos_arm64' },
+	// Historical Intel Mac assets stay valid in the catalogue; neoc install never offers them.
+	{ id: 'macos-x64', label: 'macOS x86-64', os: 'macos', arch: 'x86_64', triple: 'x86_64-apple-darwin', ext: 'dylib', target: null },
 ]
 
 export interface PackageEntry {
@@ -134,7 +136,7 @@ export const PACKAGES: PackageEntry[] = [
 		upstream: { name: 'serde_json', url: 'https://crates.io/crates/serde_json' },
 		neoc: '0.3.3',
 		license: 'MIT OR Apache-2.0',
-		targets: ['linux-x64', 'linux-arm64', 'macos-arm64'],
+		targets: ['linux-x64', 'linux-arm64', 'macos-arm64', 'macos-x64'],
 		releasedVersion: null,
 		featured: true,
 		example: `local serde_json = require("@serde_json")
@@ -158,7 +160,7 @@ print(serde_json.to_string({ name = "ada", tags = { "a", "b" } })) -- {"name":"a
 		upstream: { name: 'simd-json', url: 'https://github.com/simd-lite/simd-json' },
 		neoc: '0.3.3',
 		license: 'MIT OR Apache-2.0',
-		targets: ['linux-x64', 'linux-arm64', 'macos-arm64'],
+		targets: ['linux-x64', 'linux-arm64', 'macos-arm64', 'macos-x64'],
 		releasedVersion: '0.1.0',
 		featured: true,
 		example: `local json = require("@simd_json")
@@ -181,7 +183,7 @@ print((json.encode({ name = "ada", tags = { "a", "b" } }))) -- {"name":"ada","ta
 		upstream: { name: 'serde_yaml', url: 'https://crates.io/crates/serde_yaml' },
 		neoc: '0.3.3',
 		license: 'MIT OR Apache-2.0',
-		targets: ['linux-x64', 'linux-arm64', 'macos-arm64'],
+		targets: ['linux-x64', 'linux-arm64', 'macos-arm64', 'macos-x64'],
 		releasedVersion: null,
 		example: `local serde_yaml = require("@serde_yaml")
 local doc = assert(serde_yaml.decode_string("name: ada\\ntags: [a, b]\\nnone: null\\n")) :: any
@@ -200,7 +202,7 @@ print(serde_yaml.encode({ name = "ada", tags = { "a", "b" } })) -- name: ada\\nt
 		upstream: { name: 'toml', url: 'https://crates.io/crates/toml' },
 		neoc: '0.3.3',
 		license: 'MIT OR Apache-2.0',
-		targets: ['linux-x64', 'linux-arm64', 'macos-arm64'],
+		targets: ['linux-x64', 'linux-arm64', 'macos-arm64', 'macos-x64'],
 		releasedVersion: null,
 		example: `local toml = require("@toml")
 local doc = assert(toml.decode_string('name = "ada"\\nports = [80, 443]'))
@@ -219,7 +221,7 @@ print(toml.encode({ name = "ada", ports = { 80, 443 } }))`,
 		upstream: { name: 'quick-xml', url: 'https://crates.io/crates/quick-xml' },
 		neoc: '0.3.3',
 		license: 'MIT OR Apache-2.0',
-		targets: ['linux-x64', 'linux-arm64', 'macos-arm64'],
+		targets: ['linux-x64', 'linux-arm64', 'macos-arm64', 'macos-x64'],
 		releasedVersion: null,
 		example: `local quick_xml = require("@quick_xml")
 local doc = assert(quick_xml.decode_string('<user id="7"><name>ada</name><tag>a</tag><tag>b</tag></user>')) :: any
@@ -238,7 +240,7 @@ print(quick_xml.encode({ ["@id"] = "7", name = "ada" }, { root = "user" }))`,
 		upstream: { name: 'jsonschema', url: 'https://crates.io/crates/jsonschema' },
 		neoc: '0.3.3',
 		license: 'MIT OR Apache-2.0',
-		targets: ['linux-x64', 'linux-arm64', 'macos-arm64'],
+		targets: ['linux-x64', 'linux-arm64', 'macos-arm64', 'macos-x64'],
 		releasedVersion: null,
 		example: `local jsonschema = require("@jsonschema")
 local schema = assert(jsonschema.compile('{"type":"object","required":["name"],"properties":{"name":{"type":"string"}}}'))
@@ -258,7 +260,7 @@ for _, v in err.violations do print(v.instance_path, v.keyword, v.reason) end`,
 		upstream: { name: 'rusqlite', url: 'https://crates.io/crates/rusqlite' },
 		neoc: '0.3.3',
 		license: 'MIT OR Apache-2.0',
-		targets: ['linux-x64', 'linux-arm64', 'macos-arm64'],
+		targets: ['linux-x64', 'linux-arm64', 'macos-arm64', 'macos-x64'],
 		releasedVersion: null,
 		example: `local rusqlite = require("@rusqlite")
 local db = assert(rusqlite.open(":memory:"))
@@ -282,7 +284,7 @@ db:close()`,
 		upstream: { name: 'sqlx', url: 'https://github.com/launchbadge/sqlx' },
 		neoc: '0.3.3',
 		license: 'MIT OR Apache-2.0',
-		targets: ['linux-x64', 'linux-arm64', 'macos-arm64'],
+		targets: ['linux-x64', 'linux-arm64', 'macos-arm64', 'macos-x64'],
 		releasedVersion: null,
 		example: `local sqlx_mysql = require("@sqlx_mysql")
 local db = assert(sqlx_mysql.open("mysql://root@127.0.0.1/test"))
@@ -303,7 +305,7 @@ db:close()`,
 		upstream: { name: 'sqlx', url: 'https://github.com/launchbadge/sqlx' },
 		neoc: '0.3.3',
 		license: 'MIT OR Apache-2.0',
-		targets: ['linux-x64', 'linux-arm64', 'macos-arm64'],
+		targets: ['linux-x64', 'linux-arm64', 'macos-arm64', 'macos-x64'],
 		releasedVersion: null,
 		example: `local sqlx_postgres = require("@sqlx_postgres")
 local db = assert(sqlx_postgres.open("postgres://postgres@127.0.0.1/test"))
@@ -324,7 +326,7 @@ db:close()`,
 		upstream: { name: 'hyper', url: 'https://crates.io/crates/hyper' },
 		neoc: '0.3.3',
 		license: 'MIT OR Apache-2.0',
-		targets: ['linux-x64', 'linux-arm64', 'macos-arm64'],
+		targets: ['linux-x64', 'linux-arm64', 'macos-arm64', 'macos-x64'],
 		releasedVersion: '0.1.0',
 		featured: true,
 		example: `local hyper = require("@hyper")
@@ -349,7 +351,7 @@ print(resp.status, resp.headers["content-type"], resp.body, resp.url)`,
 		tags: ['aws', 'sigv4', 'dynamodb', 'cloud'],
 		neoc: '0.3.3',
 		license: 'MIT OR Apache-2.0',
-		targets: ['linux-x64', 'linux-arm64', 'macos-arm64'],
+		targets: ['linux-x64', 'linux-arm64', 'macos-arm64', 'macos-x64'],
 		releasedVersion: '0.1.1',
 		example: `local aws = require("@aws")
 local reply, status, text = aws.dynamodb_get_item({
@@ -371,7 +373,7 @@ print(reply.Item.id.S)`,
 		upstream: { name: 'bollard', url: 'https://crates.io/crates/bollard' },
 		neoc: '0.3.3',
 		license: 'MIT OR Apache-2.0',
-		targets: ['linux-x64', 'linux-arm64', 'macos-arm64'],
+		targets: ['linux-x64', 'linux-arm64', 'macos-arm64', 'macos-x64'],
 		releasedVersion: null,
 		example: `local bollard = require("@bollard")
 local docker = assert(bollard.connect()) -- or { host = "tcp://10.0.0.5:2375", timeout = 10 }
@@ -392,7 +394,7 @@ if blog == nil then print(refused.kind) end -- "connect", "not_found", "timed_ou
 		upstream: { name: 'testcontainers-modules', url: 'https://crates.io/crates/testcontainers-modules' },
 		neoc: '0.3.3',
 		license: 'MIT OR Apache-2.0',
-		targets: ['linux-x64', 'linux-arm64', 'macos-arm64'],
+		targets: ['linux-x64', 'linux-arm64', 'macos-arm64', 'macos-x64'],
 		releasedVersion: null,
 		example: `local testcontainers = require("@testcontainers_modules")
 local mysql = assert(testcontainers.mysql())
@@ -411,7 +413,7 @@ assert(mysql:stop())`,
 		upstream: { name: 'keyring', url: 'https://crates.io/crates/keyring-core' },
 		neoc: '0.3.3',
 		license: 'MIT OR Apache-2.0',
-		targets: ['linux-x64', 'linux-arm64', 'macos-arm64'],
+		targets: ['linux-x64', 'linux-arm64', 'macos-arm64', 'macos-x64'],
 		releasedVersion: null,
 		example: `local keyring = require("@keyring")
 local store = assert(keyring.store())
@@ -432,7 +434,7 @@ assert(entry:delete_credential())`,
 		upstream: { name: 'sysinfo', url: 'https://crates.io/crates/sysinfo' },
 		neoc: '0.3.3',
 		license: 'MIT OR Apache-2.0',
-		targets: ['linux-x64', 'linux-arm64', 'macos-arm64'],
+		targets: ['linux-x64', 'linux-arm64', 'macos-arm64', 'macos-x64'],
 		releasedVersion: null,
 		example: `local sysinfo = require("@sysinfo")
 local system = assert(sysinfo.system())
@@ -454,7 +456,7 @@ assert(me:terminate()) -- asks; me:kill() is the forced stop`,
 		upstream: { name: 'service-manager', url: 'https://crates.io/crates/service-manager' },
 		neoc: '0.3.3',
 		license: 'MIT OR Apache-2.0',
-		targets: ['linux-x64', 'linux-arm64', 'macos-arm64'],
+		targets: ['linux-x64', 'linux-arm64', 'macos-arm64', 'macos-x64'],
 		releasedVersion: null,
 		example: `local sm = require("@service_manager")
 local manager = assert(sm.manager()) -- systemd, launchd or the Windows Service Control Manager
@@ -475,7 +477,7 @@ assert(manager:configure("my-app", { autostart = false }))`,
 		upstream: { name: 'portable-pty', url: 'https://crates.io/crates/portable-pty' },
 		neoc: '0.3.3',
 		license: 'MIT OR Apache-2.0',
-		targets: ['linux-x64', 'linux-arm64', 'macos-arm64'],
+		targets: ['linux-x64', 'linux-arm64', 'macos-arm64', 'macos-x64'],
 		releasedVersion: null,
 		example: `local portable_pty = require("@portable_pty")
 local pty = assert(portable_pty.spawn_command({ program = "ls", args = { "-l" }, cwd = "/tmp" }))
@@ -502,7 +504,7 @@ pty:close()`,
 		upstream: { name: 'agent-client-protocol', url: 'https://crates.io/crates/agent-client-protocol' },
 		neoc: '0.3.3',
 		license: 'MIT OR Apache-2.0',
-		targets: ['linux-x64', 'linux-arm64', 'macos-arm64'],
+		targets: ['linux-x64', 'linux-arm64', 'macos-arm64', 'macos-x64'],
 		releasedVersion: null,
 		example: `local acp = require("@agent_client_protocol")
 local lines = acp.Lines.from_functions({ read = read_a_line, write = write_a_line })

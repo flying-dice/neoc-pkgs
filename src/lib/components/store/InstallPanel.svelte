@@ -70,7 +70,7 @@
 		<CodeBlock code={command} language="sh" />
 		{#if !oneLiner}
 			<p class="text-xs leading-relaxed text-muted-foreground">
-				This package's release is v{releasedVersion}, older than v0.4.0, whose neoc has no
+				This module is built against neoc {entry.neoc}, older than 0.4.0, whose CLI has no
 				<span class="font-mono">neoc install</span> command yet, so it must be fetched by hand.
 			</p>
 		{/if}
