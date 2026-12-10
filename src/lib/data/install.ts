@@ -31,7 +31,14 @@ export function installCommand(pkg: PackageEntry, target: TargetId, version: str
 	const t = TARGETS.find((entry) => entry.id === target) ?? TARGETS[0]!
 	const archive = assetName(pkg.library, version, t.triple)
 	const base = releaseBase(pkg.repo, version)
+	// The named one-liner neoc resolves, verifies and installs in one step (story 040).
+	// Add `--target <triple>` to install a native artifact built for another machine.
+	const named = [`neoc install ${OWNER}/${pkg.repo}@v${version}`]
+	if (t.os !== 'windows') named.push(`  # ${t.label} (${t.triple}); add --target ${t.triple} to install it elsewhere`)
 	return [
+		...named,
+		'',
+		'# or fetch the archive by hand:',
 		`v=${version} t=${t.triple} e=${t.ext}`,
 		`a=${archive}`,
 		`u=${base}`,

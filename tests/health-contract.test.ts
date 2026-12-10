@@ -427,6 +427,7 @@ test('offline, a verified report gives a real version, targets and install link'
 	expect(r.tested).toBe('0.3.2')
 	expect(r.url).toBe('https://github.com/flying-dice/neoc-vnd-serde-json/releases/tag/v0.3.2')
 	const cmd = installCommand(serde, 'linux-x64', r.version!)
+	expect(cmd).toContain('neoc install flying-dice/neoc-vnd-serde-json@v0.3.2')
 	expect(cmd).toContain('https://github.com/flying-dice/neoc-vnd-serde-json/releases/download/v0.3.2')
 	expect(cmd).toContain('neoc-serde_json-0.3.2-x86_64-unknown-linux-gnu.tar.gz')
 	// a target the report has no pair for is not offered
