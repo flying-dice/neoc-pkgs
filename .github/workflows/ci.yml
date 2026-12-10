@@ -1,0 +1,30 @@
+# Runs the catalogue's contract tests and type check on every pull request.
+name: CI
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+
+      # Vite 8 needs Node 20.19+ or 22.12+; 24 is the current LTS
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+
+      - run: bun install --frozen-lockfile
+      - run: bun run check
+      - run: bun test

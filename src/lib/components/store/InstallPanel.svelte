@@ -5,7 +5,7 @@
 	import { Button } from '$lib/components/ui/button/index.js'
 	import * as Card from '$lib/components/ui/card/index.js'
 	import { TARGETS, type PackageEntry, type TargetId } from '$lib/data/packages'
-	import { detectTarget, grantSnippet, installCommand, luaurcSnippet, runCommand } from '$lib/data/install'
+	import { detectTarget, grantSnippet, installOneLiner, installCommand, luaurcSnippet, runCommand } from '$lib/data/install'
 	import { healthFor } from '$lib/health'
 	import { resolveRelease } from '$lib/health-view'
 	import { catalog } from '$lib/stores/catalog.svelte'
@@ -41,6 +41,9 @@
 	const command = $derived(
 		releasedVersion && resolved.targets && available.length ? installCommand(entry, active, releasedVersion) : '',
 	)
+	const oneLiner = $derived(
+		releasedVersion && resolved.targets && available.length ? installOneLiner(entry, active, releasedVersion) : '',
+	)
 </script>
 
 <Card.Root id="install" class="scroll-mt-20 gap-4 py-5 [--card-spacing:--spacing(5)]">
@@ -65,6 +68,12 @@
 
 	{#if releasedVersion && resolved.targets && available.length}
 		<CodeBlock code={command} language="sh" />
+		{#if !oneLiner}
+			<p class="text-xs leading-relaxed text-muted-foreground">
+				This package's release is v{releasedVersion}, older than v0.4.0, whose neoc has no
+				<span class="font-mono">neoc install</span> command yet, so it must be fetched by hand.
+			</p>
+		{/if}
 		<p class="text-xs leading-relaxed text-muted-foreground">
 			Release <a class="underline" href={resolved.url ?? undefined}>{releaseTag}</a>
 			holds {available.length === 1 ? 'an archive for' : 'one archive per'} {available.length === 1 ? available[0]!.label : 'machine'}, with a

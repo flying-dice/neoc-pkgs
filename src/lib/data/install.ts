@@ -26,19 +26,38 @@ export function releaseBase(repo: string, version: string): string {
 	return `https://github.com/${OWNER}/${repo}/releases/download/v${version}`
 }
 
-/** The one-liner a reader pastes into a shell. */
+/** The neoc that has `neoc install`; the first release carrying it. */
+export const INSTALL_CMD_SINCE = '0.4.0-alpha.1'
+
+/** Numeric comparison of two dotted versions; a version with no prerelease is newer than one with a prerelease of the same core. */
+function versionAtLeast(version: string, since: string): boolean {
+	const core = (v: string) => v.split('-')[0]!.split('.').map(Number)
+	const pre = (v: string) => v.includes('-')
+	const [a, b, c] = core(version)
+	const [x, y, z] = core(since)
+	if (a !== x) return a > x
+	if (b !== y) return b > y
+	if (c !== z) return c > z
+	return !pre(version) // equal cores: a prerelease precedes its release
+}
+
+/** The command neoc resolves, verifies and installs in one step (story 040). */
+export function installOneLiner(pkg: PackageEntry, target: TargetId, version: string): string {
+	const t = TARGETS.find((entry) => entry.id === target) ?? TARGETS[0]!
+	return `neoc install ${OWNER}/${pkg.repo}@v${version} --target ${t.target}`
+}
+
+/**
+ * The command a reader pastes into a shell: the managed install when the version has one,
+ * the manual fetch-and-untar otherwise.
+ */
 export function installCommand(pkg: PackageEntry, target: TargetId, version: string): string {
 	const t = TARGETS.find((entry) => entry.id === target) ?? TARGETS[0]!
 	const archive = assetName(pkg.library, version, t.triple)
 	const base = releaseBase(pkg.repo, version)
-	// The named one-liner neoc resolves, verifies and installs in one step (story 040).
-	// Add `--target <triple>` to install a native artifact built for another machine.
-	const named = [`neoc install ${OWNER}/${pkg.repo}@v${version}`]
-	if (t.os !== 'windows') named.push(`  # ${t.label} (${t.triple}); add --target ${t.triple} to install it elsewhere`)
+	if (versionAtLeast(version, INSTALL_CMD_SINCE)) return installOneLiner(pkg, target, version)
 	return [
-		...named,
-		'',
-		'# or fetch the archive by hand:',
+		'# fetch the archive for this target by hand:',
 		`v=${version} t=${t.triple} e=${t.ext}`,
 		`a=${archive}`,
 		`u=${base}`,
@@ -70,7 +89,7 @@ export function detectTarget(): TargetId | null {
 	const mac = /mac|ios/i.test(platform)
 	const linux = /linux|linux x86_64|linux aarch64/i.test(platform)
 	if (!mac && !linux) return null
-	if (mac) return isAppleSilicon ? 'macos-arm64' : 'macos-x64'
+	if (mac) return isAppleSilicon ? 'macos-arm64' : null // Intel Macs are not a supported native target
 	return isAppleSilicon ? 'linux-arm64' : 'linux-x64'
 }
 
