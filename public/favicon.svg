@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" fill="none">
+  <!-- "nc" from the neoc wordmark (neoc.sh/logo-*.svg): same face, weight and colours; the neutral letter follows the browser theme.
+       textLength keeps the pair filling the tile whichever monospace the system substitutes -->
+  <style>
+    .n { fill: #0a0f19 }
+    .c { fill: #7a3fde }
+    @media (prefers-color-scheme: dark) {
+      .n { fill: #fbf9f4 }
+      .c { fill: #b48aff }
+    }
+  </style>
+  <text x="1" y="24" textLength="30" lengthAdjust="spacingAndGlyphs"
+        font-family="Geist Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
+        font-size="30" font-weight="700">
+    <tspan class="n">n</tspan><tspan class="c">c</tspan>
+  </text>
+</svg>
