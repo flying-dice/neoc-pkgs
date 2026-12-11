@@ -1,0 +1,39 @@
+# Runs the catalogue's contract tests and type check on every pull request.
+name: CI
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+
+      # Vite 8 needs Node 20.19+ or 22.12+; 24 is the current LTS
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+
+      - run: bun install --frozen-lockfile
+      - run: bun run check
+      - run: bun test
+      - run: bun run playwright install --with-deps chromium
+      - run: bun run spec
+      # The strict catalogue sync validates the published release records against the curated
+      # targets, so a change that would reject them fails here rather than on the Pages build.
+      - name: Sync module health (strict)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: bun run sync:health -- --strict
