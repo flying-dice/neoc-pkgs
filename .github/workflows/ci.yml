@@ -28,6 +28,8 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bun run check
       - run: bun test
+      - run: bun run playwright install --with-deps chromium
+      - run: bun run spec
       # The strict catalogue sync validates the published release records against the curated
       # targets, so a change that would reject them fails here rather than on the Pages build.
       - name: Sync module health (strict)

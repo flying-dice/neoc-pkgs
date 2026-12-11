@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import { syncRepo, type Manifest } from '../scripts/sync-health'
 import { createHash } from 'node:crypto'
 import { HEALTH_ASSET, healthAssetUrl, linksFor, MAX_HEALTH_BYTES, parseHealth, parseHealthBytes, percent, selectRelease } from '../src/lib/health-contract'
-import { archiveTargets, installCommand, installOneLiner } from '../src/lib/data/install'
+import { archiveTargets, manualInstallCommand, installOneLiner } from '../src/lib/data/install'
 import { PACKAGES, TARGETS } from '../src/lib/data/packages'
 import { benchmarkRows, formatCoverage, formatMicros, lowest, statusLabel, targetLabel, toneOf, testedNeoc, resolveRelease, testedWith, verifyPackages } from '../src/lib/health-view'
 
@@ -370,7 +370,7 @@ test('historical Intel Mac assets stay valid in the catalogue but are never offe
 	expect(TARGETS.map((t) => t.id)).toContain('macos-x64')
 	expect(TARGETS.find((t) => t.id === 'macos-x64')!.triple).toBe('x86_64-apple-darwin')
 	// neoc install never offers it: the one-liner carries no --target for an Intel Mac target
-	expect(installOneLiner(serde, 'macos-x64', '0.4.0')).toBe('neoc install flying-dice/neoc-vnd-serde-json@v0.4.0')
+	expect(installOneLiner(serde, 'macos-x64', '0.4.0')).toBeNull()
 	// the curated entries still build for it, so a strict sync accepts the published Intel archives
 	const hyper = PACKAGES.find((p) => p.library === 'hyper')!
 	const simd = PACKAGES.find((p) => p.library === 'simd_json')!
@@ -441,8 +441,8 @@ test('offline, a verified report gives a real version, targets and install link'
 	expect(r.targets).toEqual(['linux-x64', 'macos-arm64'])
 	expect(r.tested).toBe('0.3.2')
 	expect(r.url).toBe('https://github.com/flying-dice/neoc-vnd-serde-json/releases/tag/v0.3.2')
-	const cmd = installCommand(serde, 'linux-x64', r.version!)
-	// the module is built against neoc 0.3.3, whose CLI has no neoc install, so the snippet is the manual fetch
+	const cmd = manualInstallCommand(serde, 'linux-x64', r.version!)
+	// A verified release can offer both paths even if its module tag predates the installer.
 	expect(cmd).not.toContain('neoc install')
 	expect(cmd).toContain('https://github.com/flying-dice/neoc-vnd-serde-json/releases/download/v0.3.2')
 	expect(cmd).toContain('neoc-serde_json-0.3.2-x86_64-unknown-linux-gnu.tar.gz')
@@ -497,17 +497,12 @@ test('the curated version is no evidence of archives and is never interpolated u
 	expect(bad).toEqual({ source: 'none', version: null, url: null, targets: null, tested: null })
 })
 
-test('the managed one-liner carries the neoc target name, and appears only when the neoc CLI has it', () => {
-	// every installable target's --target value is the name neoc's Target enum accepts
-	expect(installOneLiner(serde, 'linux-x64', '0.4.0')).toBe('neoc install flying-dice/neoc-vnd-serde-json@v0.4.0 --target linux_x64')
-	expect(installOneLiner(serde, 'linux-arm64', '0.4.0')).toContain('--target linux_arm64')
-	expect(installOneLiner(serde, 'macos-arm64', '0.4.0')).toContain('--target macos_arm64')
-	// the gate is the neoc the module is built against, not the module's own version:
-	// the curated neoc is 0.3.3, so every catalogue entry takes the manual fetch
-	expect(installCommand(serde, 'linux-x64', '0.3.3')).not.toContain('neoc install')
-	expect(installCommand({ ...serde, neoc: '0.4.0-alpha.1' }, 'linux-x64', '0.3.3')).not.toContain('neoc install')
-	expect(installCommand({ ...serde, neoc: '0.4.0' }, 'linux-x64', '0.3.3')).toBe('neoc install flying-dice/neoc-vnd-serde-json@v0.3.3 --target linux_x64')
-	for (const p of PACKAGES) expect(installCommand(p, 'linux-x64', '0.1.0')).not.toContain('neoc install')
+test('managed install uses the selected NeoC target and the actual module tag', () => {
+	expect(installOneLiner(serde, 'linux-x64', '0.1.1')).toBe('neoc install flying-dice/neoc-vnd-serde-json@v0.1.1 --target linux_x64')
+	expect(installOneLiner(serde, 'linux-arm64', '0.1.1')).toContain('--target linux_arm64')
+	expect(installOneLiner(serde, 'macos-arm64', '0.1.1')).toContain('--target macos_arm64')
+	expect(installOneLiner(serde, 'macos-x64', '0.1.1')).toBeNull()
+	expect(manualInstallCommand(serde, 'macos-x64', '0.1.1')).toContain('0.1.1-x86_64-apple-darwin.tar.gz')
 })
 
 // --- sync fast path: same tag and digest, but the uploaded assets changed ------------------------

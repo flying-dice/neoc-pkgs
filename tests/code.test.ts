@@ -3,7 +3,7 @@ import { highlight, supported, textOf, type CodeLine } from '../src/lib/code/hig
 import { DARK, LIGHT, type CodePalette } from '../src/lib/code/palette'
 import { LUAU_PACKAGES } from '../src/lib/data/luau'
 import { PACKAGES, TARGETS } from '../src/lib/data/packages'
-import { grantSnippet, installCommand, installOneLiner, luaurcSnippet, runCommand } from '../src/lib/data/install'
+import { grantSnippet, manualInstallCommand, installOneLiner, luaurcSnippet, runCommand } from '../src/lib/data/install'
 import { jobLabel } from '../src/lib/health-view'
 
 const HERO = `local serde_json = require("@serde_json")
@@ -30,9 +30,8 @@ const snippets: [string, string][] = [
 	]),
 	...PACKAGES.flatMap((p) =>
 		TARGETS.flatMap((t): [string, string][] => [
-			['sh', installCommand(p, t.id, '1.2.3')],
-			['sh', installCommand(p, t.id, '0.4.0')],
-			['sh', installOneLiner(p, t.id, '0.4.0')],
+			['sh', manualInstallCommand(p, t.id, '1.2.3')],
+			...(t.target ? [['sh', installOneLiner(p, t.id, '0.4.0')!] as [string, string]] : []),
 		]),
 	),
 	...PACKAGES.flatMap((p): [string, string][] => [

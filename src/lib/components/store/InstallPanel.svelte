@@ -5,7 +5,7 @@
 	import { Button } from '$lib/components/ui/button/index.js'
 	import * as Card from '$lib/components/ui/card/index.js'
 	import { TARGETS, type PackageEntry, type TargetId } from '$lib/data/packages'
-	import { detectTarget, grantSnippet, installOneLiner, installCommand, luaurcSnippet, runCommand } from '$lib/data/install'
+	import { detectTarget, grantSnippet, installOneLiner, manualInstallCommand, MANAGED_INSTALL_CLI, luaurcSnippet, runCommand } from '$lib/data/install'
 	import { healthFor } from '$lib/health'
 	import { resolveRelease } from '$lib/health-view'
 	import { catalog } from '$lib/stores/catalog.svelte'
@@ -38,8 +38,8 @@
 		chosen && offered.includes(chosen) ? chosen : mine && offered.includes(mine) ? mine : (available[0]?.id ?? 'linux-x64'),
 	)
 
-	const command = $derived(
-		releasedVersion && resolved.targets && available.length ? installCommand(entry, active, releasedVersion) : '',
+	const manual = $derived(
+		releasedVersion && resolved.targets && available.length ? manualInstallCommand(entry, active, releasedVersion) : '',
 	)
 	const oneLiner = $derived(
 		releasedVersion && resolved.targets && available.length ? installOneLiner(entry, active, releasedVersion) : '',
@@ -67,13 +67,27 @@
 	<Card.Content class="space-y-4">
 
 	{#if releasedVersion && resolved.targets && available.length}
-		<CodeBlock code={command} language="sh" />
-		{#if !oneLiner}
-			<p class="text-xs leading-relaxed text-muted-foreground">
-				This module is built against neoc {entry.neoc}, older than 0.4.0, whose CLI has no
-				<span class="font-mono">neoc install</span> command yet, so it must be fetched by hand.
-			</p>
+		{#if oneLiner}
+			<section aria-label="Managed install" class="space-y-2">
+				<p class="text-xs leading-relaxed text-muted-foreground">
+					Use <a class="underline" href={'https://github.com/flying-dice/neoc/releases/tag/' + MANAGED_INSTALL_CLI}>NeoC {MANAGED_INSTALL_CLI}</a>
+					or a newer CLI with <span class="font-mono">neoc install</span>.
+					The installer checks the archive and ABI and writes the project alias.
+				</p>
+				<CodeBlock code={oneLiner} language="sh" />
+			</section>
 		{/if}
+		<details open={!oneLiner} class="space-y-2">
+			<summary class="cursor-pointer text-sm font-medium">Manual install</summary>
+			<section aria-label="Manual install" class="space-y-2">
+				{#if !oneLiner}
+					<p class="text-xs leading-relaxed text-muted-foreground">This historical platform is not a managed install target.</p>
+				{/if}
+				<CodeBlock code={manual} language="sh" />
+				<p class="text-xs leading-relaxed text-muted-foreground">Merge this alias into your project's .luaurc.</p>
+				<CodeBlock code={luaurcSnippet(entry.library)} language="json" />
+			</section>
+		</details>
 		<p class="text-xs leading-relaxed text-muted-foreground">
 			Release <a class="underline" href={resolved.url ?? undefined}>{releaseTag}</a>
 			holds {available.length === 1 ? 'an archive for' : 'one archive per'} {available.length === 1 ? available[0]!.label : 'machine'}, with a
@@ -126,11 +140,7 @@ kit spec              # bench against the reference, then every feature against 
 			<ChevronRight class="size-4 transition-transform group-open:rotate-90" />
 			Project setup
 		</summary>
-		<div class="mt-3 grid gap-3 sm:grid-cols-3">
-		<div class="min-w-0 space-y-1.5">
-			<p class="text-xs font-medium text-muted-foreground">.luaurc</p>
-			<CodeBlock code={luaurcSnippet(entry.library)} language="json" />
-		</div>
+		<div class="mt-3 grid gap-3 sm:grid-cols-2">
 		<div class="min-w-0 space-y-1.5">
 			<p class="text-xs font-medium text-muted-foreground">neoc.json</p>
 			<CodeBlock code={grantSnippet(entry.library)} language="json" />

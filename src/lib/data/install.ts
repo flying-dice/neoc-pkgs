@@ -26,41 +26,20 @@ export function releaseBase(repo: string, version: string): string {
 	return `https://github.com/${OWNER}/${repo}/releases/download/v${version}`
 }
 
-/** The neoc that has `neoc install`; the first release carrying it. */
-export const INSTALL_CMD_SINCE = '0.4.0-alpha.1'
+/** Published CLI baseline for the managed install instructions. */
+export const MANAGED_INSTALL_CLI = 'v0.4.0-alpha.2'
 
-/** Numeric comparison of two dotted versions; a version with no prerelease is newer than one with a prerelease of the same core. */
-function versionAtLeast(version: string, since: string): boolean {
-	const core = (v: string) => v.split('-')[0]!.split('.').map(Number)
-	const pre = (v: string) => v.includes('-')
-	const [a, b, c] = core(version)
-	const [x, y, z] = core(since)
-	if (a !== x) return a > x
-	if (b !== y) return b > y
-	if (c !== z) return c > z
-	return !pre(version) // equal cores: a prerelease precedes its release
+/** A paired release asset can use the managed installer only on a supported CLI target. */
+export function installOneLiner(pkg: PackageEntry, target: TargetId, version: string): string | null {
+	const platform = TARGETS.find((entry) => entry.id === target)?.target
+	return platform ? `neoc install ${OWNER}/${pkg.repo}@v${version} --target ${platform}` : null
 }
 
-/**
- * The command neoc resolves, verifies and installs in one step (story 040). The `--target`
- * value is neoc's own target name; a target neoc install never offers (Intel Mac) has none.
- */
-export function installOneLiner(pkg: PackageEntry, target: TargetId, version: string): string {
-	const t = TARGETS.find((entry) => entry.id === target) ?? TARGETS[0]!
-	const flag = t.target === null ? '' : ` --target ${t.target}`
-	return `neoc install ${OWNER}/${pkg.repo}@v${version}${flag}`
-}
-
-/**
- * The command a reader pastes into a shell: the managed install when the neoc that runs it
- * has `neoc install` (the module's own neoc build is the CLI it is tested against), the
- * manual fetch-and-untar otherwise.
- */
-export function installCommand(pkg: PackageEntry, target: TargetId, version: string): string {
-	const t = TARGETS.find((entry) => entry.id === target) ?? TARGETS[0]!
+/** Manual download stays independently copyable, including for historical Intel archives. */
+export function manualInstallCommand(pkg: PackageEntry, target: TargetId, version: string): string {
+	const t = TARGETS.find((entry) => entry.id === target)!
 	const archive = assetName(pkg.library, version, t.triple)
 	const base = releaseBase(pkg.repo, version)
-	if (versionAtLeast(pkg.neoc, INSTALL_CMD_SINCE)) return installOneLiner(pkg, target, version)
 	return [
 		'# fetch the archive for this target by hand:',
 		`v=${version} t=${t.triple} e=${t.ext}`,
