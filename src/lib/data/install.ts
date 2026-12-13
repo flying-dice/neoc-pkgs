@@ -26,12 +26,22 @@ export function releaseBase(repo: string, version: string): string {
 	return `https://github.com/${OWNER}/${repo}/releases/download/v${version}`
 }
 
-/** The one-liner a reader pastes into a shell. */
-export function installCommand(pkg: PackageEntry, target: TargetId, version: string): string {
-	const t = TARGETS.find((entry) => entry.id === target) ?? TARGETS[0]!
+/** Published CLI baseline for the managed install instructions. */
+export const MANAGED_INSTALL_CLI = 'v0.4.0-alpha.2'
+
+/** A paired release asset can use the managed installer only on a supported CLI target. */
+export function installOneLiner(pkg: PackageEntry, target: TargetId, version: string): string | null {
+	const platform = TARGETS.find((entry) => entry.id === target)?.target
+	return platform ? `neoc install ${OWNER}/${pkg.repo}@v${version} --target ${platform}` : null
+}
+
+/** Manual download stays independently copyable, including for historical Intel archives. */
+export function manualInstallCommand(pkg: PackageEntry, target: TargetId, version: string): string {
+	const t = TARGETS.find((entry) => entry.id === target)!
 	const archive = assetName(pkg.library, version, t.triple)
 	const base = releaseBase(pkg.repo, version)
 	return [
+		'# fetch the archive for this target by hand:',
 		`v=${version} t=${t.triple} e=${t.ext}`,
 		`a=${archive}`,
 		`u=${base}`,
@@ -63,7 +73,7 @@ export function detectTarget(): TargetId | null {
 	const mac = /mac|ios/i.test(platform)
 	const linux = /linux|linux x86_64|linux aarch64/i.test(platform)
 	if (!mac && !linux) return null
-	if (mac) return isAppleSilicon ? 'macos-arm64' : 'macos-x64'
+	if (mac) return isAppleSilicon ? 'macos-arm64' : null // Intel Macs are not a supported native target
 	return isAppleSilicon ? 'linux-arm64' : 'linux-x64'
 }
 

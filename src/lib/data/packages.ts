@@ -66,7 +66,7 @@ export const CATEGORIES: Category[] = [
 	},
 ]
 
-/** Where a release archive can be built and run. Windows is not a target. */
+/** Where a release archive can be built and run. Windows is not a target; Intel Macs are not a supported native target (neoc decision 039). */
 export type TargetId = 'linux-x64' | 'linux-arm64' | 'macos-arm64' | 'macos-x64'
 
 export interface Target {
@@ -77,13 +77,16 @@ export interface Target {
 	/** Rust target triple, and the extension the archive holds */
 	triple: string
 	ext: string
+	/** The name `neoc install --target` accepts for this target; `null` where neoc install never offers it. */
+	target: string | null
 }
 
 export const TARGETS: Target[] = [
-	{ id: 'linux-x64', label: 'Linux x86-64', os: 'linux', arch: 'x86_64', triple: 'x86_64-unknown-linux-gnu', ext: 'so' },
-	{ id: 'linux-arm64', label: 'Linux arm64', os: 'linux', arch: 'aarch64', triple: 'aarch64-unknown-linux-gnu', ext: 'so' },
-	{ id: 'macos-arm64', label: 'macOS arm64', os: 'macos', arch: 'arm64', triple: 'aarch64-apple-darwin', ext: 'dylib' },
-	{ id: 'macos-x64', label: 'macOS x86-64', os: 'macos', arch: 'x86_64', triple: 'x86_64-apple-darwin', ext: 'dylib' },
+	{ id: 'linux-x64', label: 'Linux x86-64', os: 'linux', arch: 'x86_64', triple: 'x86_64-unknown-linux-gnu', ext: 'so', target: 'linux_x64' },
+	{ id: 'linux-arm64', label: 'Linux arm64', os: 'linux', arch: 'aarch64', triple: 'aarch64-unknown-linux-gnu', ext: 'so', target: 'linux_arm64' },
+	{ id: 'macos-arm64', label: 'macOS arm64', os: 'macos', arch: 'arm64', triple: 'aarch64-apple-darwin', ext: 'dylib', target: 'macos_arm64' },
+	// Historical Intel Mac assets stay valid in the catalogue; neoc install never offers them.
+	{ id: 'macos-x64', label: 'macOS x86-64', os: 'macos', arch: 'x86_64', triple: 'x86_64-apple-darwin', ext: 'dylib', target: null },
 ]
 
 export interface PackageEntry {
